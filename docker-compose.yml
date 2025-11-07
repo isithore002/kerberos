@@ -1,0 +1,58 @@
+version: "3.8"
+services:
+  kdc:
+    build: .
+    container_name: kdc
+    environment:
+      - ROLE=kdc
+      - REALM=EXAMPLE.COM
+      - DOMAIN=example.com
+      - KDC_MASTER_PW=masterpass
+      - ADMIN_PW=adminpass
+      - USER_PW=password
+    volumes:
+      - krbdata:/var/krbdata
+    ports:
+      - "88:88"
+      - "749:749"
+    networks:
+      - krbnet
+
+  service:
+    build: .
+    container_name: srv
+    environment:
+      - ROLE=service
+      - REALM=EXAMPLE.COM
+      - DOMAIN=example.com
+    depends_on:
+      - kdc
+    volumes:
+      - krbdata:/var/krbdata
+    networks:
+      - krbnet
+
+  client:
+    build: .
+    container_name: client
+    environment:
+      - ROLE=client
+      - REALM=EXAMPLE.COM
+      - DOMAIN=example.com
+      - USERNAME=alice
+      - USER_PW=password
+    depends_on:
+      - kdc
+      - service
+    networks:
+      - krbnet
+    tty: true
+    stdin_open: true
+
+volumes:
+  krbdata:
+
+networks:
+  krbnet:
+    driver: bridge
+
